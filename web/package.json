@@ -13,7 +13,7 @@
   "dependencies": {
     "@lucide/svelte": "^1.16.0",
     "clsx": "^2.1.1",
-    "svelte": "^5.15.0",
+    "svelte": "^5.61.1",
     "tailwind-merge": "^2.6.0"
   },
   "devDependencies": {
