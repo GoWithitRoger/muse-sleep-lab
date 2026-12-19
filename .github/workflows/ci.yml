@@ -1,0 +1,167 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python and release-boundary checks
+    # Actions is not used on private repositories; run scripts/check_all.sh locally.
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      MPLCONFIGDIR: /tmp/matplotlib
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Set up uv and Python 3.12
+        uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+        with:
+          enable-cache: true
+          python-version: '3.12'
+
+      - name: Verify Python lockfile
+        run: uv lock --check
+
+      - name: Install locked Python environment
+        run: uv sync --locked
+
+      - name: Run Python tests
+        run: uv run python -m unittest discover -s tests
+
+      - name: Run Python syntax sweep
+        run: uv run python -m py_compile muse_sleep_lab/*.py scripts/*.py tests/*.py
+
+      - name: Run Python type check
+        run: uv run ty check
+
+      - name: Run Python lint
+        run: uv run ruff check .
+
+      - name: Audit Python dependencies
+        # Audit only locked third-party distributions. The repository itself is
+        # installed editable by `uv sync` and is not yet on PyPI.
+        run: |
+          uv export --locked --no-dev --no-emit-project --format requirements.txt > "$RUNNER_TEMP/muse-sleep-lab-requirements.txt"
+          uv run --no-project --with pip-audit pip-audit --strict -r "$RUNNER_TEMP/muse-sleep-lab-requirements.txt"
+
+      - name: Check public-release boundary
+        run: |
+          uv run python scripts/public_release.py export \
+            --source . \
+            --output "$RUNNER_TEMP/muse-sleep-lab-public-tree"
+          uv run python scripts/public_release.py check \
+            --root "$RUNNER_TEMP/muse-sleep-lab-public-tree"
+
+      - name: Build and validate release artifacts
+        run: uv run python scripts/build_release_artifacts.py --output-dir dist/release --require-clean
+
+      - name: Verify release checksums
+        working-directory: dist/release
+        run: sha256sum --check SHA256SUMS
+
+      - name: Smoke-test wheel and source archive in clean environments
+        run: |
+          set -euo pipefail
+          wheel_venv="$RUNNER_TEMP/muse-sleep-lab-wheel-venv"
+          sdist_venv="$RUNNER_TEMP/muse-sleep-lab-sdist-venv"
+          uv venv "$wheel_venv" --python 3.12
+          uv venv "$sdist_venv" --python 3.12
+          wheel="$(find dist/release -maxdepth 1 -name '*.whl' -print -quit)"
+          sdist="$(find dist/release -maxdepth 1 -name '*.tar.gz' -print -quit)"
+          test -n "$wheel"
+          test -n "$sdist"
+          uv pip install --python "$wheel_venv/bin/python" "$wheel"
+          uv pip install --python "$sdist_venv/bin/python" "$sdist"
+          MPLCONFIGDIR="$RUNNER_TEMP/matplotlib-wheel" \
+            "$wheel_venv/bin/python" -m scripts.verify_installed_release
+          MPLCONFIGDIR="$RUNNER_TEMP/matplotlib-sdist" \
+            "$sdist_venv/bin/python" -m scripts.verify_installed_release
+          MPLCONFIGDIR="$RUNNER_TEMP/matplotlib-wheel" \
+            "$wheel_venv/bin/muse-sleep-lab-smoke" \
+            --duration-s 90 \
+            --seed 20260712 \
+            --output-dir "$RUNNER_TEMP/muse-sleep-lab-wheel-smoke"
+
+  web:
+    name: Web checks and dependency audit
+    # Actions is not used on private repositories; run scripts/check_all.sh locally.
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install locked web dependencies
+        run: npm ci
+
+      - name: Audit web dependencies
+        run: npm audit --audit-level=moderate
+
+      - name: Run Svelte checks
+        run: npm run check
+
+      - name: Test live evidence contracts
+        run: npm test
+
+      - name: Build web assets
+        run: npm run build
+
+      - name: Verify backend-installed web assets are current
+        working-directory: .
+        run: |
+          python3 scripts/install_web_build.py
+          git diff --exit-code -- muse_sleep_lab/static
+
+  launcher:
+    name: macOS launcher and relocatable app
+    # Actions is not used on private repositories; run scripts/check_all.sh locally.
+    if: ${{ !github.event.repository.private }}
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Set up uv and Python 3.12
+        uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+        with:
+          enable-cache: true
+          python-version: '3.12'
+
+      - name: Install locked Python environment
+        run: uv sync --locked
+
+      - name: Verify launcher contract
+        run: uv run python -m unittest tests.test_macos_launcher_contract tests.test_macos_distribution
+
+      - name: Build ad-hoc signed launcher
+        run: scripts/build_macos_launcher.sh
+
+      - name: Build and exercise relocatable app candidate
+        run: |
+          scripts/build_macos_distribution.sh \
+            --output-app "$RUNNER_TEMP/Muse Sleep Lab.app" \
+            --require-clean

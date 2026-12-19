@@ -1,0 +1,64 @@
+/* Viewer theme. Dark first (sleep apps are used at night), light via media query. */
+:root {
+  color-scheme: dark light;
+  --bg: #000;
+  --surface: #1c1c1e;
+  --surface-2: #2c2c2e;
+  --surface-3: #48484a;
+  --text: #f5f5f7;
+  --muted: #98989f;
+  --line: #38383a;
+  --connector: #5a5a5e;
+  --accent: #8e8cf8;
+  --on-accent: #0b0b1a;
+  --tabbar: rgb(18 18 20 / 0.82);
+  --confidence: #8e8cf8;
+  --stage-wake: #ff8a65;
+  --stage-rem: #5ac8fa;
+  --stage-n1: #6aa8ff;
+  --stage-core: #3a7bfd;
+  --stage-deep: #5e3fd6;
+  --stage-unknown: #636366;
+  --ok: #30d158;
+  --ok-bg: rgb(48 209 88 / 0.16);
+  --warn: #ffd60a;
+  --warn-bg: rgb(255 214 10 / 0.14);
+  --bad: #ff6961;
+  --bad-bg: rgb(255 105 97 / 0.16);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f2f2f7;
+    --surface: #fff;
+    --surface-2: #e9e9ee;
+    --surface-3: #fff;
+    --text: #1c1c1e;
+    --muted: #6c6c72;
+    --line: #dedee3;
+    --connector: #b8b8c0;
+    --accent: #5856d6;
+    --on-accent: #fff;
+    --tabbar: rgb(249 249 251 / 0.85);
+    --confidence: #5856d6;
+    --ok: #1f9d47;
+    --warn: #a07800;
+    --bad: #d93a32;
+  }
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input {
+  font: inherit;
+}

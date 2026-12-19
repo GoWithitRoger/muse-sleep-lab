@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key>
+  <string>en</string>
+  <key>CFBundleExecutable</key>
+  <string>MuseSleepLabCenter</string>
+  <key>CFBundleIdentifier</key>
+  <string>local.muse-sleep-lab.center</string>
+  <key>CFBundleInfoDictionaryVersion</key>
+  <string>6.0</string>
+  <key>CFBundleName</key>
+  <string>Muse Sleep Lab Center</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>CFBundleShortVersionString</key>
+  <string>0.1.0</string>
+  <key>CFBundleVersion</key>
+	<string>6</string>
+  <key>LSMinimumSystemVersion</key>
+  <string>14.0</string>
+  <key>NSBluetoothAlwaysUsageDescription</key>
+  <string>Muse Sleep Lab Center uses Bluetooth to connect to your Muse S headset for local EEG recording.</string>
+  <key>NSBluetoothPeripheralUsageDescription</key>
+  <string>Muse Sleep Lab Center uses Bluetooth to connect to your Muse S headset for local EEG recording.</string>
+</dict>
+</plist>
